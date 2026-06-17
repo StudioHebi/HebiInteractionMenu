@@ -248,12 +248,32 @@ local function drawDebug(ctx, available)
   end
 end
 
+local function drawSelfMenu(ctx, available, selection)
+  -- Self-context menu (debug/test emotes on yourself)
+  local y = 0.40
+  drawText('--- Self Options ---', 0.35, y, 0.4)
+  y = y + 0.03
+  if #available == 0 then
+    drawText('(no options)', 0.35, y, 0.35)
+  else
+    for i, opt in ipairs(available) do
+      local mark = (i - 1 == selection) and '> ' or '  '
+      local color = (i - 1 == selection) and '\x00\xFF\x00' or '\xFF\xFF\xFF' -- TODO: color escape
+      drawText(('%s%s'):format(mark, opt.label or '?'), 0.35, y, 0.35)
+      y = y + 0.022
+    end
+    drawText('[E] execute / [Ctrl] close', 0.35, y + 0.005, 0.3)
+  end
+end
+
 -- ===========================================================================
 -- Input + main loop
 -- ===========================================================================
 
 local scanning      = false
 local selectPressed = false
+local selfMenuOpen  = false
+local selfMenuSelection = 0
 
 RegisterCommand('+interactScan', function() scanning = true end, false)
 RegisterCommand('-interactScan', function() scanning = false end, false)
@@ -261,16 +281,43 @@ RegisterKeyMapping('+interactScan', 'Hold to scan interactions', 'keyboard', 'LM
 RegisterCommand('interactSelect', function() selectPressed = true end, false)
 RegisterKeyMapping('interactSelect', 'Select interaction', 'keyboard', 'E')
 
+RegisterCommand('+selfMenu', function()
+  if not selfMenuOpen then
+    selfMenuOpen = true
+    selfMenuSelection = 0
+  end
+end, false)
+RegisterCommand('-selfMenu', function()
+  selfMenuOpen = false
+end, false)
+RegisterKeyMapping('+selfMenu', 'Open self-context menu', 'keyboard', 'LCTRL')
+
 CreateThread(function()
   local lastScan = 0
   local cachedCtx, cachedAvailable = nil, nil
 
   while true do
     local sleep = 300
-    if scanning then
+
+    -- Self-context menu (Ctrl held)
+    if selfMenuOpen then
+      sleep = 0
+      local player = PlayerPedId()
+      local selfCtx = buildCtx({ entity = player, coords = GetEntityCoords(player) })
+      local selfAvailable = resolve(selfCtx)
+      drawSelfMenu(selfCtx, selfAvailable, selfMenuSelection)
+      if selectPressed and selfAvailable and selfAvailable[1] then
+        local opt = selfAvailable[selfMenuSelection + 1] or selfAvailable[1]
+        local ok, err = pcall(opt.onSelect, selfCtx)
+        if not ok then
+          print(('[interaction-spike] onSelect error on "%s": %s'):format(opt.label or '?', err))
+        end
+        selfMenuOpen = false
+      end
+    -- Raycast scan (Left-Alt held)
+    elseif scanning then
       sleep = 0
       local now = GetGameTimer()
-      -- throttle the expensive work; render the cache every frame
       if now - lastScan >= SCAN_INTERVAL_MS then
         lastScan = now
         cachedCtx = buildCtx(castFromCamera())
@@ -296,4 +343,4 @@ end)
 
 -- expose anchor resolver for examples/debug if needed
 Interaction.resolveAnchor = resolveAnchor
-print('[interaction-spike] resolver loaded. Hold Left-Alt to scan, E to select.')
+print('[interaction-spike] resolver loaded. Hold Left-Alt to scan world, hold Ctrl for self-menu, E to select.')

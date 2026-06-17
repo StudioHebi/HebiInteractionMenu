@@ -115,4 +115,36 @@ RegisterCommand('spikeBond', function()
   end
 end, false)
 
-print('[examples] scenarios A-D registered.')
+-- ---------------------------------------------------------------------------
+-- Bonus: test emotes for self-context menu (Ctrl held)
+-- These fire on the player ped itself, useful for validating the self-menu.
+-- ---------------------------------------------------------------------------
+
+Interaction.register({
+  label   = 'Emote: Wave',
+  canShow = match.type('player'),
+  onSelect = function(ctx)
+    print('[examples] wave emote')
+    TaskStartScenarioInPlace(ctx.player, 'WORLD_HUMAN_WAVE', 0, true)
+  end,
+})
+
+Interaction.register({
+  label   = 'Emote: Think',
+  canShow = match.type('player'),
+  onSelect = function(ctx)
+    print('[examples] think emote')
+    TaskStartScenarioInPlace(ctx.player, 'WORLD_HUMAN_STUPOR', 0, true)
+  end,
+})
+
+Interaction.register({
+  label   = 'Emote: Lean',
+  canShow = match.type('player'),
+  onSelect = function(ctx)
+    print('[examples] lean emote')
+    TaskStartScenarioInPlace(ctx.player, 'WORLD_HUMAN_SMOKE', 0, true)
+  end,
+})
+
+print('[examples] scenarios A-D + test emotes registered.')

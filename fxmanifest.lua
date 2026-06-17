@@ -14,6 +14,7 @@ shared_scripts {
 }
 
 client_scripts {
-  'client/resolver.lua', -- defines Interaction.register, runs the scan loop
-  'examples.lua',        -- registers scenarios A-D against that single API
+  'client/resolver.lua', -- defines Interaction.register, runs the scan loop, self-menu
+  'examples.lua',        -- registers scenarios A-D + test emotes via single API
+  'debug/spawn.lua',     -- /spawnTestScene command for validation
 }
